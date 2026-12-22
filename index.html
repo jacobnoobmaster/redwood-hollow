@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redwood Hollow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Title Screen -->
+  <div id="title-screen" class="overlay title-screen">
+    <div class="title-card paper-card">
+      <div class="paper-tape tape-left"></div>
+      <div class="paper-tape tape-right"></div>
+      <div class="title-eyebrow">A Handcrafted Woodland Tale</div>
+      <h1 class="title-heading">Redwood Hollow</h1>
+      <p class="title-sub">
+        Stitched felt, corrugated pine, and lantern light.<br />
+        Explore the deep grove, befriend paper folk, and mend what was left quiet.
+      </p>
+      <div class="title-buttons">
+        <button id="btn-begin" class="paper-btn primary">Begin</button>
+        <button id="btn-continue" class="paper-btn" hidden>Continue</button>
+      </div>
+      <div class="title-controls-hint">
+        WASD Move &middot; Shift Run &middot; Space Jump &middot; E Talk/Use &middot; Drag Orbit &middot; J Journal &middot; M Map &middot; N Mute
+      </div>
+      <div class="music-credit">
+        Music: &ldquo;Enchanted Valley&rdquo; &amp; &ldquo;Evening Fall - Harp&rdquo; by Kevin MacLeod (incompetech.com), CC BY 4.0
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" hidden>
+    <div id="region-banner" class="region-banner region-A">
+      <div class="region-banner-scrim">
+        <span id="hud-region" class="region-banner-title">Trailhead Glade</span>
+      </div>
+    </div>
+
+    <div class="hud-top-left hud-bottom-left paper-panel">
+      <div class="hud-counters">
+        <span class="hud-badge acorn-badge" title="Acorn Points (spendable)">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2c1 0 1.5 1 1.5 2 3 .4 5.5 2.4 5.5 4.8H5C5 6.4 7.5 4.4 10.5 4c0-1 .5-2 1.5-2z" fill="#7c4a26"/><path d="M6 9.5h12c0 6-2.8 10.8-6 12.2C8.8 20.3 6 15.5 6 9.5z" fill="#c9893d" stroke="#5b3419" stroke-width="1.2"/></svg>
+          <span id="hud-wallet">0</span>
+        </span>
+        <span class="hud-badge renown-badge" title="Total Renown earned">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 16.9 6.1 20l1.2-6.5L2.5 8.9 9.1 8z" fill="#e6b23c" stroke="#7a5314" stroke-width="1.2"/></svg>
+          <span id="hud-renown">0</span>
+        </span>
+      </div>
+      <div id="hud-keys" class="hud-keys"></div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="minimap-frame paper-panel">
+        <canvas id="minimap-canvas" width="168" height="168"></canvas>
+        <div class="minimap-compass">N</div>
+      </div>
+      <div class="hud-quick-btns">
+        <button id="btn-open-journal" class="mini-paper-btn" title="Explorer's Field Book (J)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span class="btn-key">J</span>
+        </button>
+        <button id="btn-open-map" class="mini-paper-btn" title="Folded Trail Map (M)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span class="btn-key">M</span>
+        </button>
+        <button id="btn-toggle-quality" class="mini-paper-btn" title="Graphics Quality (G)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>
+          <span id="quality-badge">Hi</span>
+          <span class="btn-key">G</span>
+        </button>
+        <button id="btn-toggle-mute" class="mini-paper-btn" title="Mute All Audio (N)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          <span class="btn-key">N</span>
+        </button>
+      </div>
+      <div id="debug-fps" class="debug-fps" hidden>-- FPS</div>
+    </div>
+
+    <div id="interaction-prompt" class="interaction-prompt paper-pill" hidden>
+      <span class="keycap">E</span>
+      <span id="prompt-text">Talk</span>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <!-- Dialogue Box -->
+  <div id="dialogue-overlay" class="dialogue-overlay" hidden>
+    <div class="dialogue-card paper-card">
+      <div class="dialogue-portrait-wrap">
+        <img id="dialogue-portrait" alt="" />
+        <div id="dialogue-portrait-fallback" class="portrait-fallback"></div>
+      </div>
+      <div class="dialogue-body">
+        <div id="dialogue-speaker" class="dialogue-speaker"></div>
+        <div id="dialogue-text" class="dialogue-text"></div>
+        <div id="dialogue-choices" class="dialogue-choices"></div>
+        <div id="dialogue-continue" class="dialogue-continue">[E] Continue &#9662;</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journal Modal -->
+  <div id="journal-overlay" class="overlay modal-overlay" hidden>
+    <div class="journal-book paper-card">
+      <button id="btn-close-journal" class="close-btn paper-btn">&times;</button>
+      <div class="journal-header">
+        <h2>Explorer's Field Book</h2>
+        <div class="journal-tabs">
+          <button class="tab-btn active" data-tab="items">Items</button>
+          <button class="tab-btn" data-tab="goals">Goals</button>
+          <button class="tab-btn" data-tab="friends">Friends</button>
+        </div>
+      </div>
+      <div id="journal-content" class="journal-content"></div>
+    </div>
+  </div>
+
+  <!-- Big Map Modal -->
+  <div id="map-overlay" class="overlay modal-overlay" hidden>
+    <div class="big-map-card paper-card">
+      <button id="btn-close-map" class="close-btn paper-btn">&times;</button>
+      <h2>Folded Trail Map</h2>
+      <canvas id="big-map-canvas" width="520" height="520"></canvas>
+      <div class="map-legend">
+        <span><i class="dot player"></i>You</span>
+        <span><i class="dot npc"></i>Friend</span>
+        <span><i class="dot gate"></i>Locked Path</span>
+        <span><i class="dot item"></i>Compass Clue</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Panel -->
+  <div id="shop-overlay" class="overlay modal-overlay" hidden>
+    <div class="shop-card paper-card">
+      <button id="btn-close-shop" class="close-btn paper-btn">&times;</button>
+      <div class="shop-header">
+        <div>
+          <h2>Barnaby's Cereal-Box Nook</h2>
+          <p class="shop-quip" id="shop-quip">"Take a gander at the bottle-cap trays, friend!"</p>
+        </div>
+        <div class="shop-wallet">Acorns: <strong id="shop-wallet">0</strong></div>
+      </div>
+      <div id="shop-items" class="shop-items"></div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="overlay modal-overlay" hidden>
+    <div class="pause-card paper-card">
+      <h2>Resting by the Trail</h2>
+      <p>Your progress is stitched safely into the book.</p>
+      <div class="volume-control">
+        <label for="music-volume">Music</label>
+        <input id="music-volume" type="range" min="0" max="100" step="1" value="35" />
+        <span id="music-volume-label">35%</span>
+      </div>
+      <div class="volume-control">
+        <label for="ambience-volume">Ambience</label>
+        <input id="ambience-volume" type="range" min="0" max="100" step="1" value="60" />
+        <span id="ambience-volume-label">60%</span>
+      </div>
+      <div class="volume-control">
+        <label for="sfx-volume">SFX</label>
+        <input id="sfx-volume" type="range" min="0" max="100" step="1" value="70" />
+        <span id="sfx-volume-label">70%</span>
+      </div>
+      <div class="volume-control">
+        <label for="voice-volume">NPC Chatter</label>
+        <input id="voice-volume" type="range" min="0" max="100" step="1" value="100" />
+        <span id="voice-volume-label">100%</span>
+      </div>
+      <label class="toggle-row" for="toggle-mouselock">
+        <span>Auto Mouse Lock (Free Look)</span>
+        <input id="toggle-mouselock" type="checkbox" />
+        <span class="toggle-pill"></span>
+      </label>
+      <div class="title-buttons">
+        <button id="btn-resume" class="paper-btn primary">Resume</button>
+        <button id="btn-reset-save" class="paper-btn">Start Fresh</button>
+      </div>
+      <div class="music-credit">
+        Music: &ldquo;Enchanted Valley&rdquo; &amp; &ldquo;Evening Fall - Harp&rdquo; by Kevin MacLeod (incompetech.com), CC BY 4.0
+      </div>
+    </div>
+  </div>
+
+  <!-- Ending Card -->
+  <div id="ending-overlay" class="overlay modal-overlay" hidden>
+    <div class="ending-card paper-card">
+      <div class="paper-tape tape-left"></div>
+      <div class="paper-tape tape-right"></div>
+      <div class="title-eyebrow">Grove Restored</div>
+      <h2 class="title-heading small">Redwood Hollow Blooms</h2>
+      <p class="ending-story">
+        The Heart Redwood hums awake, stitched paper blossoms unfurling across every branch.
+        Around the mossy ring, your little handmade friends gather close—button eyes shining
+        in the golden dusk.
+      </p>
+      <p class="ending-subtext">
+        Somewhere beyond the cardboard sky, a pair of small hands folded the last leaf with love,
+        tucked a loose fox scarf into place, and promised never to forget the way back to the woods.
+      </p>
+      <div class="ending-stats" id="ending-stats"></div>
+      <div class="title-buttons">
+        <button id="btn-ending-continue" class="paper-btn primary">Keep Exploring</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cartoon Iris-Circle Lost-Woods Wipe -->
+  <svg id="iris-overlay" class="iris-overlay" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" hidden>
+    <defs>
+      <mask id="iris-mask">
+        <rect width="100" height="100" fill="white" />
+        <circle id="iris-hole" cx="50" cy="50" r="80" fill="black" />
+      </mask>
+    </defs>
+    <rect width="100" height="100" fill="#0d0a07" mask="url(#iris-mask)" />
+  </svg>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
